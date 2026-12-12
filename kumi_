@@ -1,0 +1,24 @@
+mkdir -p ~/kumi-firebase && cd ~/kumi-firebase && git clone https://github.com/josefcorfc-dotcom/Kumi_AI.m-Aleph-App-.git
+
+import com.google.firebase.Firebase
+import com.google.firebase.ai.ai
+import com.google.firebase.ai.GenerativeBackend
+
+object AIService {
+    // Inicializar el cliente usando el backend de Google AI (ideal para Spark)
+    private val aiInstance = Firebase.ai(backend = GenerativeBackend.googleAI())
+    private val templateModel = aiInstance.templateGenerativeModel()
+
+    /**
+     * Llama a tu plantilla de prompt desde cualquier parte de tu código
+     */
+    suspend fun generateWithTemplate(templateId: String, inputs: Map<String, Any>): String? {
+        return try {
+            val response = templateModel.generateContent(templateId, inputs)
+            response.text
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+}
