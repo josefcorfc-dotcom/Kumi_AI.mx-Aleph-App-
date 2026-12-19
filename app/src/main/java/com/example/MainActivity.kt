@@ -54,6 +54,9 @@ fun KumiAlephApp() {
     
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val pilotDevice = remember(context) { PilotDeviceConfig.loadFromAssets(context) }
+    val runtimeDevice = remember { RuntimeDeviceProfile.capture() }
 
     // Simulate real-time entropy and epsilon fluctuations
     LaunchedEffect(Unit) {
@@ -123,13 +126,20 @@ fun KumiAlephApp() {
                 NavigationBarItem(
                     selected = selectedTab == 2,
                     onClick = { selectedTab = 2 },
+                    icon = { Icon(Icons.Default.Psychology, contentDescription = "AI Neural Net") },
+                    label = { Text("AI Net") },
+                    modifier = Modifier.testTag("nav_ai")
+                )
+                NavigationBarItem(
+                    selected = selectedTab == 3,
+                    onClick = { selectedTab = 3 },
                     icon = { Icon(Icons.Default.Map, contentDescription = "GCP & Nodes") },
                     label = { Text("GCP & Maps") },
                     modifier = Modifier.testTag("nav_maps")
                 )
                 NavigationBarItem(
-                    selected = selectedTab == 3,
-                    onClick = { selectedTab = 3 },
+                    selected = selectedTab == 4,
+                    onClick = { selectedTab = 4 },
                     icon = { Icon(Icons.Default.Security, contentDescription = "Security") },
                     label = { Text("Security") },
                     modifier = Modifier.testTag("nav_security")
@@ -148,6 +158,9 @@ fun KumiAlephApp() {
                     epsilonValue = epsilonValue,
                     digestStatus = digestStatus,
                     wsConnected = wsConnected,
+                    pilotDevice = pilotDevice,
+                    runtimeDevice = runtimeDevice,
+                    onOpenPilotDetails = { selectedTab = 4 },
                     onFetch = {
                         scope.launch {
                             digestStatus = "FETCHED_LATEST_DIGEST_OK"
@@ -162,8 +175,15 @@ fun KumiAlephApp() {
                     onScanQr = { qrScanningActive = true }
                 )
                 1 -> CantorRecursionInfoScreen(entropyValue, epsilonValue)
-                2 -> GcpMapsIntegrationScreen()
-                3 -> SecurityAndOperatorScreen()
+                2 -> NeuroBinAiAssistantScreen()
+                3 -> GcpMapsIntegrationScreen()
+                4 -> SecurityAndOperatorScreen(
+                    pilotDevice = pilotDevice,
+                    runtimeDevice = runtimeDevice,
+                    onCopiedJson = { message ->
+                        scope.launch { snackbarHostState.showSnackbar(message) }
+                    }
+                )
             }
 
             if (qrScanningActive) {
@@ -179,6 +199,9 @@ fun Material3DigestDashboardScreen(
     epsilonValue: Float,
     digestStatus: String,
     wsConnected: Boolean,
+    pilotDevice: PilotDeviceConfig,
+    runtimeDevice: RuntimeDeviceProfile,
+    onOpenPilotDetails: () -> Unit,
     onFetch: () -> Unit,
     onExport: () -> Unit,
     onScanQr: () -> Unit
@@ -367,6 +390,7 @@ fun Material3DigestDashboardScreen(
 
         // Secondary Quick Actions
         item {
+            val context = androidx.compose.ui.platform.LocalContext.current
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -383,7 +407,50 @@ fun Material3DigestDashboardScreen(
                     Spacer(Modifier.width(6.dp))
                     Text("QR Provisioning")
                 }
+
+                OutlinedButton(
+                    onClick = {
+                        val pdfFile = PdfGeneratorUtility.generateTelemetryPdf(
+                            context = context,
+                            title = "Top Stories & Telemetry Digest Report",
+                            contentLines = listOf(
+                                "Cantor Recursion Formula: ∞(H = $entropyValue) - n(ε = $epsilonValue) = NeuroBIN (∞)",
+                                "Node ID: MX-SQ-3000 | Plenary Synchronized Status",
+                                "Operator: José Francisco Cantoriano Leyva (RFC: CALF8712186T5)",
+                                "ORCID: https://orcid.org/0009-0007-6963-1205",
+                                "Top Story 1: Neural-Binary pulse harmonization achieves 0.9998 entropy convergence.",
+                                "Top Story 2: Post-quantum FIPS 203 ML-KEM-1024 secure tunnel active on ${pilotDevice.brand} ${pilotDevice.model} (${pilotDevice.deviceCode}).",
+                                "Top Story 3: Cloud Run Gen2 synchronizes immutable bucket gs://kumi-ghost-alef-g6-000155.",
+                                "Top Story 4: Real-time Collatz (3x+1) sequence telemetry verified."
+                            ) + pilotDevice.toPdfLines(),
+                            pilotDevice = pilotDevice
+                        )
+                        if (pdfFile != null) {
+                            android.widget.Toast.makeText(context, "PDF saved to: ${pdfFile.absolutePath}", android.widget.Toast.LENGTH_LONG).show()
+                        } else {
+                            android.widget.Toast.makeText(context, "Failed to generate PDF", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("download_pdf_button"),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(Icons.Default.PictureAsPdf, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Download PDF")
+                }
             }
+        }
+
+        // Pilot Device Quick Summary Card
+        item {
+            PilotDeviceSummaryCard(
+                pilotDevice = pilotDevice,
+                runtimeDevice = runtimeDevice,
+                onOpenDetails = onOpenPilotDetails
+            )
         }
 
         // Live Telemetry Feed
@@ -413,7 +480,7 @@ fun Material3DigestDashboardScreen(
                         "[SYNC] ∞ - n = NeuroBIN recursion cycle verified.",
                         "[PULSE] Electrical neural pulse mapped to binary register.",
                         "[GCP] Digest pushed to gs://kumi-ghost-alef-g6-000155.",
-                        "[SEC] OPPO CPH2669 TPM 2.0 Post-quantum encryption active."
+                        "[SEC] ${pilotDevice.brand} ${pilotDevice.model} (${pilotDevice.deviceCode}) ${pilotDevice.os} / ABI ${pilotDevice.abiExpected} active."
                     )
 
                     logs.forEach { log ->
@@ -430,6 +497,115 @@ fun Material3DigestDashboardScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun NeuroBinAiAssistantScreen() {
+    var promptInput by remember { mutableStateOf("Summarize the top neural intelligence updates and recursive entropy status.") }
+    var aiResponse by remember { mutableStateOf("(Tap 'Generate Insight' to query Firebase AI Logic)") }
+    var isLoading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            Text(
+                text = "NeuroBIN AI Neural Net (Firebase AI Logic)",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "Powered by Gemini 4 Hydrogen via Firebase AI Logic (App Check secured).",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedTextField(
+                        value = promptInput,
+                        onValueChange = { promptInput = it },
+                        label = { Text("Prompt Query") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("ai_prompt_input"),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+
+                    Button(
+                        onClick = {
+                            if (promptInput.isNotBlank() && !isLoading) {
+                                isLoading = true
+                                aiResponse = "Consulting NeuroBIN AI Central Network..."
+                                scope.launch {
+                                    val result = AIService.generateNeuroBinInsight(promptInput)
+                                    aiResponse = result
+                                    isLoading = false
+                                }
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .testTag("generate_ai_button"),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        if (isLoading) {
+                            CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Icon(Icons.Default.Psychology, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Generate AI Insight", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Text(text = "AI Response Output", fontWeight = FontWeight.Bold)
+                    }
+
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = aiResponse,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(14.dp),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
                 }
             }
@@ -563,7 +739,11 @@ fun GcpMapsIntegrationScreen() {
 }
 
 @Composable
-fun SecurityAndOperatorScreen() {
+fun SecurityAndOperatorScreen(
+    pilotDevice: PilotDeviceConfig,
+    runtimeDevice: RuntimeDeviceProfile,
+    onCopiedJson: (String) -> Unit
+) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -585,7 +765,9 @@ fun SecurityAndOperatorScreen() {
 
         item {
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("operator_card"),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Column(
@@ -596,10 +778,21 @@ fun SecurityAndOperatorScreen() {
                     Text(text = "Name: José Francisco Cantoriano Leyva", fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text(text = "RFC: CALF8712186T5", fontSize = 14.sp, fontFamily = FontFamily.Monospace)
                     Text(text = "ORCID: https://orcid.org/0009-0007-6963-1205", fontSize = 12.sp, color = MaterialTheme.colorScheme.secondary)
-                    Text(text = "Hardware: OPPO CPH2669 (Android 14 TPM 2.0)", fontSize = 12.sp)
+                    Text(
+                        text = "Hardware: ${pilotDevice.brand} ${pilotDevice.model} (${pilotDevice.deviceCode}) • ${pilotDevice.os} (API ${pilotDevice.androidApi})",
+                        fontSize = 12.sp
+                    )
                     Text(text = "License: Apache 2.0", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
+        }
+
+        item {
+            PilotDeviceDetailCard(
+                pilotDevice = pilotDevice,
+                runtimeDevice = runtimeDevice,
+                onCopiedJson = onCopiedJson
+            )
         }
 
         item {
@@ -646,7 +839,7 @@ fun QrScannerProvisioningDialog(onDismiss: () -> Unit) {
                         modifier = Modifier.size(80.dp)
                     )
                 }
-                Text("Align node provisioning QR code within frame.", fontSize = 12.sp)
+                Text("Align node provisioning QR code within frame.", fontSize = 12.sp, color = Color.White)
                 Text("Target: Node MX-SQ-3000 Secure Channel", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             }
         },

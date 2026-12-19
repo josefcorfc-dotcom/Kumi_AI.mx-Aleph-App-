@@ -1,3 +1,29 @@
 <resources>
     <string name="app_name">Kumi Aleph</string>
+    <string name="pilot_device_title">Pilot Device Profile</string>
+    <string name="pilot_status_match">MATCH</string>
+    <string name="pilot_status_verified">PILOT MATCH</string>
+    <string name="pilot_status_host">HOST DEVICE</string>
+    <string name="pilot_label_brand_model">Brand / Model</string>
+    <string name="pilot_label_device_code">Device Code</string>
+    <string name="pilot_label_os">Operating System</string>
+    <string name="pilot_label_software">Software Version</string>
+    <string name="pilot_label_abi">ABI Expected</string>
+    <string name="pilot_label_apk_variant">APK Variant</string>
+    <string name="pilot_label_native">Native / JNI</string>
+    <string name="pilot_label_ndk">NDK Version</string>
+    <string name="pilot_native_enabled">Enabled (true)</string>
+    <string name="pilot_native_disabled">Disabled (false)</string>
+    <string name="pilot_runtime_check_title">Runtime Verification (Android Build)</string>
+    <string name="pilot_check_brand">Brand</string>
+    <string name="pilot_check_device">Model/Code</string>
+    <string name="pilot_check_api">Android API</string>
+    <string name="pilot_check_abi">Primary ABI</string>
+    <string name="pilot_view_json">View JSON</string>
+    <string name="pilot_hide_json">Hide JSON</string>
+    <string name="pilot_copy_json">Copy JSON</string>
+    <string name="pilot_json_copied">pilotDevice JSON copied to clipboard.</string>
+    <string name="cd_pilot_device_icon">Pilot device icon</string>
+    <string name="cd_check_passed">Matches pilot target</string>
+    <string name="cd_check_different">Differs from pilot target</string>
 </resources>

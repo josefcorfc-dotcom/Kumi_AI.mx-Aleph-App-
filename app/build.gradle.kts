@@ -20,6 +20,18 @@ android {
     versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    buildConfigField("String", "PILOT_BRAND", "\"OPPO\"")
+    buildConfigField("String", "PILOT_MODEL", "\"A40\"")
+    buildConfigField("String", "PILOT_DEVICE_CODE", "\"CPH2669\"")
+    buildConfigField("String", "PILOT_OS", "\"ColorOS 14\"")
+    buildConfigField("int", "PILOT_ANDROID_VERSION", "14")
+    buildConfigField("int", "PILOT_ANDROID_API", "34")
+    buildConfigField("String", "PILOT_SOFTWARE_VERSION", "\"CPH2669_14.0.1.2401(EX01)\"")
+    buildConfigField("String", "PILOT_ABI_EXPECTED", "\"arm64-v8a\"")
+    buildConfigField("String", "PILOT_APK_VARIANT", "\"kumi-oppo-jni-prueba.apk\"")
+    buildConfigField("boolean", "PILOT_NATIVE_ENABLED", "true")
+    buildConfigField("String", "PILOT_NDK_VERSION", "\"21.3.6528147\"")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,

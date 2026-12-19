@@ -1,0 +1,15 @@
+{
+  "pilotDevice": {
+    "brand": "OPPO",
+    "model": "A40",
+    "deviceCode": "CPH2669",
+    "os": "ColorOS 14",
+    "androidVersion": 14,
+    "androidApi": 34,
+    "softwareVersion": "CPH2669_14.0.1.2401(EX01)",
+    "abiExpected": "arm64-v8a",
+    "apkVariant": "kumi-oppo-jni-prueba.apk",
+    "nativeEnabled": true,
+    "ndkVersion": "21.3.6528147"
+  }
+}
